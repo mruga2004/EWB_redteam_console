@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EWB Red Team Triage Console</title>
+  <style>
+    :root {
+      --bg: #0b1017;
+      --panel: #121a24;
+      --panel-2: #0d131b;
+      --border: #243244;
+      --text: #e6edf5;
+      --muted: #8ea0b5;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.45;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 0.01em;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin: 0 0 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      margin-bottom: 12px;
+    }
+
+    input[type="text"]:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      background: #090d13;
+    }
+
+    .inline-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .inline-row input[type="text"] {
+      margin-bottom: 0;
+      flex: 1 1 180px;
+    }
+
+    .check-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .checkbox-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      color: var(--text);
+      font-size: 0.86rem;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, a.btn {
+      padding: 9px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #1b2838;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    button.primary {
+      background: #0284c7;
+      border-color: #0ea5e9;
+      color: #fff;
+    }
+
+    button.secondary {
+      background: #152b20;
+      border-color: #22c55e;
+      color: #dcfce7;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+    }
+
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+    }
+
+    .badge.running { border-color: var(--warn); color: #fde68a; }
+    .badge.done { border-color: var(--accent-2); color: #bbf7d0; }
+    .badge.error { border-color: var(--danger); color: #fecaca; }
+
+    pre.console {
+      margin: 0;
+      padding: 14px;
+      min-height: 260px;
+      max-height: 460px;
+      overflow: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #06090e;
+      color: #cbd5e1;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .kpi .k { color: var(--muted); font-size: 0.78rem; }
+    .kpi .v { font-family: var(--mono); font-size: 1.15rem; margin-top: 2px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+    }
+
+    th { color: var(--muted); font-weight: 600; }
+
+    .note {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 7px;
+      border: 1px solid #854d0e;
+      background: #2a1d08;
+      color: #fde68a;
+      font-size: 0.84rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>EWB Red Team Triage Console</h1>
+        <div class="sub">Authorized lab recon, RDAP passive fallback, and non-exploitation triage</div>
+      </div>
+      <div class="btn-row">
+        <input id="exportName" type="text" value="Lab_Report" aria-label="Report ZIP Name" style="width:170px;margin:0;" />
+        <a id="exportZipLink" class="btn" href="/api/export-zip?name=Lab_Report">Export ZIP</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Phase 1: Passive Recon (Domain Only)</h2>
+        <p class="hint">No nmap/nikto against domains. Uses <code>whois</code> with RDAP fallback, <code>dig</code>, and <code>nslookup</code>; saves <code>whois.txt</code> &amp; <code>dns_recon.txt</code>.</p>
+        <label for="domainInput">Domain</label>
+        <input id="domainInput" type="text" value="nmap.org" placeholder="e.g. nmap.org" />
+        <div class="btn-row">
+          <button id="runPassiveBtn" class="primary" type="button">Run Passive Recon</button>
+          <a id="crtShLink" class="btn" href="https://crt.sh/?q=nmap.org" target="_blank" rel="noopener noreferrer">Open crt.sh</a>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Phase 2 &amp; 3: Lab Discovery, Scan &amp; Vuln Triage</h2>
+        <p class="hint">Private RFC1918 lab scope by default. Use <strong>Scan all</strong> to toggle the full suite vs. selected challenge ports.</p>
+
+        <label for="networkCidr">Network CIDR (-sn)</label>
+        <input id="networkCidr" type="text" value="192.168.85.0/24" placeholder="e.g. 192.168.56.0/24" />
+
+        <label for="targetIp">Target IP</label>
+        <input id="targetIp" type="text" value="192.168.85.1" placeholder="e.g. 192.168.56.101" />
+
+        <label for="challengePorts">Challenge Ports (up to 3 from 23,1524,2049,3306,5900,6667)</label>
+        <div class="inline-row">
+          <input id="challengePorts" type="text" value="23" placeholder="e.g. 23,1524,2049" />
+          <label class="checkbox-inline" for="scanAllPorts">
+            <input id="scanAllPorts" type="checkbox" checked />
+            Scan all
+          </label>
+        </div>
+
+        <div class="check-row">
+          <label class="checkbox-inline" for="includeNikto">
+            <input id="includeNikto" type="checkbox" checked />
+            Run Nikto (180s max)
+          </label>
+          <label class="checkbox-inline" for="allowPublic">
+            <input id="allowPublic" type="checkbox" />
+            Authorized external scope
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button id="runLabBtn" class="secondary" type="button">Check Connection &amp; Scan</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="status-bar">
+        <div>
+          <strong>Live Console &amp; Status</strong>
+          <span id="phaseText" class="sub" style="margin-left:8px;">idle</span>
+        </div>
+        <span id="statusBadge" class="badge">idle</span>
+      </div>
+      <pre id="consoleLog" class="console">Ready.</pre>
+
+      <div id="summaryBox" style="display:none;">
+        <div class="summary-grid">
+          <div class="kpi"><div class="k">Target</div><div id="sumTarget" class="v">-</div></div>
+          <div class="kpi"><div class="k">Quick Open</div><div id="sumQuick" class="v">0</div></div>
+          <div class="kpi"><div class="k">All 65,535 Open</div><div id="sumAll" class="v">0</div></div>
+          <div class="kpi"><div class="k">Missed by Quick</div><div id="sumMissed" class="v">0</div></div>
+        </div>
+
+        <div id="falseNegNote" class="note"></div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Port</th>
+              <th>Proto</th>
+              <th>Service</th>
+              <th>Version</th>
+            </tr>
+          </thead>
+          <tbody id="versionsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const domainInput = document.getElementById("domainInput");
+    const crtShLink = document.getElementById("crtShLink");
+    const exportName = document.getElementById("exportName");
+    const exportZipLink = document.getElementById("exportZipLink");
+
+    const networkCidr = document.getElementById("networkCidr");
+    const targetIp = document.getElementById("targetIp");
+    const challengePorts = document.getElementById("challengePorts");
+    const scanAllPorts = document.getElementById("scanAllPorts");
+    const includeNikto = document.getElementById("includeNikto");
+    const allowPublic = document.getElementById("allowPublic");
+
+    const runPassiveBtn = document.getElementById("runPassiveBtn");
+    const runLabBtn = document.getElementById("runLabBtn");
+    const statusBadge = document.getElementById("statusBadge");
+    const phaseText = document.getElementById("phaseText");
+    const consoleLog = document.getElementById("consoleLog");
+
+    const summaryBox = document.getElementById("summaryBox");
+    const sumTarget = document.getElementById("sumTarget");
+    const sumQuick = document.getElementById("sumQuick");
+    const sumAll = document.getElementById("sumAll");
+    const sumMissed = document.getElementById("sumMissed");
+    const versionsBody = document.getElementById("versionsBody");
+    const falseNegNote = document.getElementById("falseNegNote");
+
+    let pollTimer = null;
+
+    function syncChallengeInput() {
+      const fullScan = scanAllPorts.checked;
+      challengePorts.disabled = fullScan;
+      challengePorts.setAttribute("aria-disabled", String(fullScan));
+      includeNikto.disabled = !fullScan;
+    }
+
+    function syncLinks() {
+      const d = (domainInput.value || "nmap.org").trim().toLowerCase();
+      crtShLink.href = `https://crt.sh/?q=${encodeURIComponent(d)}`;
+      const n = (exportName.value || "Lab_Report").trim();
+      exportZipLink.href = `/api/export-zip?name=${encodeURIComponent(n)}`;
+    }
+
+    function setBadge(status) {
+      statusBadge.className = "badge";
+      if (status === "running" || status === "queued") statusBadge.classList.add("running");
+      else if (status === "done") statusBadge.classList.add("done");
+      else if (status === "error") statusBadge.classList.add("error");
+      statusBadge.textContent = status;
+    }
+
+    function renderSummary(summary) {
+      if (!summary) return;
+      summaryBox.style.display = "block";
+      sumTarget.textContent = summary.target || "-";
+      sumQuick.textContent = summary.quick_open_count ?? 0;
+      sumAll.textContent = summary.all_open_count ?? 0;
+      sumMissed.textContent = Array.isArray(summary.missed_by_quick) ? summary.missed_by_quick.length : 0;
+
+      const versions = Array.isArray(summary.versions) ? summary.versions : [];
+      versionsBody.innerHTML = versions.length
+        ? versions.map((r) => `<tr><td>${r.port}</td><td>${r.proto}</td><td>${r.service}</td><td>${r.version || ""}</td></tr>`).join("")
+        : `<tr><td colspan="4">No open ports parsed</td></tr>`;
+
+      const fns = Array.isArray(summary.false_negatives) ? summary.false_negatives : [];
+      if (fns.length) {
+        falseNegNote.style.display = "block";
+        falseNegNote.textContent = fns.map((f) => `${f.service} (${f.cve}): ${f.note}`).join(" | ");
+      } else {
+        falseNegNote.style.display = "none";
+      }
+    }
+
+    async function pollJob(jobId) {
+      if (pollTimer) clearInterval(pollTimer);
+      const tick = async () => {
+        try {
+          const res = await fetch(`/api/job/${encodeURIComponent(jobId)}`);
+          const data = await res.json();
+          if (!res.ok) {
+            setBadge("error");
+            phaseText.textContent = data.error || "Lookup failed";
+            clearInterval(pollTimer);
+            runPassiveBtn.disabled = false;
+            runLabBtn.disabled = false;
+            return;
+          }
+          setBadge(data.status);
+          phaseText.textContent = data.phase || "";
+          consoleLog.textContent = (data.logs || []).join("\n") || "(no output yet)";
+          consoleLog.scrollTop = consoleLog.scrollHeight;
+          if (data.summary) renderSummary(data.summary);
+
+          if (data.status === "done" || data.status === "error") {
+            clearInterval(pollTimer);
+            runPassiveBtn.disabled = false;
+            runLabBtn.disabled = false;
+          }
+        } catch (err) {
+          consoleLog.textContent += `\n[POLL ERROR] ${err}`;
+        }
+      };
+      await tick();
+      pollTimer = setInterval(tick, 1500);
+    }
+
+    async function startJob(url, payload) {
+      runPassiveBtn.disabled = true;
+      runLabBtn.disabled = true;
+      summaryBox.style.display = "none";
+      consoleLog.textContent = "Starting job...";
+      setBadge("queued");
+      phaseText.textContent = "Submitting";
+
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setBadge("error");
+          phaseText.textContent = data.error || "Request rejected";
+          consoleLog.textContent = `[ERROR] ${data.error || res.statusText}`;
+          runPassiveBtn.disabled = false;
+          runLabBtn.disabled = false;
+          return;
+        }
+        await pollJob(data.job_id);
+      } catch (err) {
+        setBadge("error");
+        consoleLog.textContent = `[ERROR] ${err}`;
+        runPassiveBtn.disabled = false;
+        runLabBtn.disabled = false;
+      }
+    }
+
+    scanAllPorts.addEventListener("change", syncChallengeInput);
+    domainInput.addEventListener("input", syncLinks);
+    exportName.addEventListener("input", syncLinks);
+
+    runPassiveBtn.addEventListener("click", () => {
+      startJob("/api/passive", { domain: domainInput.value.trim() });
+    });
+
+    runLabBtn.addEventListener("click", () => {
+      const ports = challengePorts.value
+        .split(",")
+        .map((s) => parseInt(s.trim(), 10))
+        .filter((n) => !Number.isNaN(n));
+
+      startJob("/api/lab", {
+        network: networkCidr.value.trim(),
+        target_ip: targetIp.value.trim(),
+        challenge_ports: ports,
+        scan_all: scanAllPorts.checked,
+        include_nikto: includeNikto.checked,
+        allow_public: allowPublic.checked,
+      });
+    });
+
+    syncChallengeInput();
+    syncLinks();
+  </script>
+</body>
+</html>
